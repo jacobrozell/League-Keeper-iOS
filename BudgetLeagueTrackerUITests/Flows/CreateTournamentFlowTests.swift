@@ -161,7 +161,7 @@ final class CreateTournamentFlowTests: XCTestCase {
         cancelButton.tap()
         
         // Verify we're back on tournaments list
-        let tournamentsTitle = app.navigationBars["Tournaments"]
+        let tournamentsTitle = app.navigationBars["Leagues"]
         XCTAssertTrue(tournamentsTitle.waitForExistence(timeout: 5))
     }
     

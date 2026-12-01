@@ -88,7 +88,7 @@ struct TournamentProgressHeader: View {
         .padding(.horizontal)
         .padding(.vertical, usesLandscapeChrome ? 6 : 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground))
+        .background(Color(hex: palette.surface))
     }
 
     @ViewBuilder

@@ -197,7 +197,7 @@ final class TournamentDetailViewModel {
 
     /// Label for the seat-players action.
     var seatPlayersButtonTitle: String {
-        "Seat Players"
+        NightCopy.seatPlayersTitle
     }
 
     var tableLayoutHint: String? {

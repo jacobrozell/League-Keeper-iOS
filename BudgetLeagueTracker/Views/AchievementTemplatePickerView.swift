@@ -9,6 +9,7 @@ struct AchievementTemplatePickerView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.leagueWindowWidth) private var windowWidth
     @State private var selectedLibrary: AchievementTemplateLibrary
 
     init(
@@ -91,7 +92,8 @@ struct AchievementTemplatePickerView: View {
         if AdaptiveLayout.usesMenuPickerStyle(
             dynamicType: dynamicTypeSize,
             verticalSizeClass: verticalSizeClass,
-            horizontalSizeClass: horizontalSizeClass
+            horizontalSizeClass: horizontalSizeClass,
+            containerWidth: windowWidth
         ) {
             picker.pickerStyle(.menu)
         } else {

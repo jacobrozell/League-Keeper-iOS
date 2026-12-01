@@ -100,6 +100,16 @@ final class TournamentsViewModel {
         return playerCount(for: tournament)
     }
 
+    /// Short next step for the live-league card.
+    func liveActionTitle(for tournament: Tournament) -> String {
+        NightCopy.liveAction(
+            presentCount: tournament.presentPlayerIds.count,
+            tableCount: tournament.currentRoundPodsPlayerIds.count,
+            scoringStarted: tournament.roundScoringStarted,
+            confirmedCount: tournament.confirmedTableIndices.count
+        )
+    }
+
     /// Subtitle shown in the tournament list cell.
     func listSubtitle(for tournament: Tournament) -> String {
         switch tournament.status {

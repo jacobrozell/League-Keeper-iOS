@@ -7,6 +7,10 @@ struct RoundReviewView: View {
     var horizontalSizeClass: UserInterfaceSizeClass?
     var includeSidebarSections: Bool
 
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.leagueWindowWidth) private var windowWidth
+    @Environment(\.palette) private var palette
+
     var body: some View {
         if usesSidebarLayout && !includeSidebarSections {
             ipadReviewContent
@@ -50,7 +54,9 @@ struct RoundReviewView: View {
                 LazyVGrid(
                     columns: AdaptiveLayout.tableCardGridColumns(
                         tableCount: viewModel.tables.count,
-                        horizontalSizeClass: horizontalSizeClass
+                        horizontalSizeClass: horizontalSizeClass,
+                        verticalSizeClass: verticalSizeClass,
+                        containerWidth: windowWidth
                     ),
                     alignment: .leading,
                     spacing: 16
@@ -91,7 +97,7 @@ struct RoundReviewView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Color(hex: palette.surface), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 

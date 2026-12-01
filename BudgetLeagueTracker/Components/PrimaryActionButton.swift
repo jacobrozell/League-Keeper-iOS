@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// A prominent primary action button with iOS HIG-compliant styling.
-/// Uses `.borderedProminent` style with 44pt minimum touch target.
+/// Full-width primary action. Gold fill, press feedback, 52pt minimum height.
 struct PrimaryActionButton: View {
     let title: String
     let action: () -> Void
@@ -11,19 +10,25 @@ struct PrimaryActionButton: View {
     var disabledAccessibilityHint: String?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    
+    @Environment(\.palette) private var palette
+
     var body: some View {
         let button = Button(action: action) {
             Text(title)
                 .font(.headline)
                 .multilineTextAlignment(.center)
+                .foregroundStyle(Color(hex: palette.crestText))
                 .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: AppConstants.UI.minTouchTargetHeight)
+                .frame(minHeight: 52)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(
+                    Color(hex: palette.gold),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
         }
-        .buttonStyle(.borderedProminent)
-        .tint(isDisabled ? Color(.tertiarySystemFill) : Color("AccentColor"))
-        .foregroundStyle(isDisabled ? Color.secondary : Color.white)
+        .buttonStyle(.pressable)
         .disabled(isDisabled)
         .accessibilityLabel(accessibilityLabel ?? title)
         .accessibilityHintIf(isDisabled ? disabledAccessibilityHint : nil)
@@ -38,9 +43,8 @@ struct PrimaryActionButton: View {
 
 #Preview {
     VStack(spacing: 16) {
-        PrimaryActionButton(title: "Start Tournament") {}
-        
-        PrimaryActionButton(title: "Disabled Button", action: {}, isDisabled: true)
+        PrimaryActionButton(title: "Start scoring") {}
+        PrimaryActionButton(title: "Disabled", action: {}, isDisabled: true)
     }
     .padding()
 }

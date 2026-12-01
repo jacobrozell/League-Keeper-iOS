@@ -6,6 +6,7 @@ struct RoundFlowView: View {
     var showsSeatPlayersCoachMark: Bool = false
     var onDismissSeatPlayersCoachMark: (() -> Void)? = nil
     var onShowToast: (String) -> Void
+    var onTableSaved: (Int) -> Void
     var onRequestFinishRound: () -> Void
     var onRequestEditLastRound: () -> Void
     var onRequestReopenScoring: () -> Void
@@ -14,11 +15,13 @@ struct RoundFlowView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.leagueWindowWidth) private var windowWidth
 
     private var usesSidebarLayout: Bool {
         AdaptiveLayout.usesTwoColumnLayout(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: windowWidth
         )
     }
 
@@ -26,7 +29,8 @@ struct RoundFlowView: View {
         AdaptiveLayout.usesStackedSidebarLayout(
             dynamicType: dynamicTypeSize,
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: windowWidth
         )
     }
 
@@ -150,68 +154,58 @@ struct RoundFlowView: View {
 
     @ViewBuilder
     private var roundStickyActionsBar: some View {
-        let stacked = AdaptiveLayout.usesStackedPodsActionBar(
-            dynamicType: dynamicTypeSize,
-            verticalSizeClass: verticalSizeClass,
-            horizontalSizeClass: horizontalSizeClass
-        )
-
         StickyBottomActionBar {
-            if stacked {
-                VStack(spacing: 12) {
-                    secondaryRoundActions(stacked: true)
-                    primaryRoundActions(stacked: true)
+            HStack(alignment: .center, spacing: 12) {
+                if hasFixActions {
+                    fixMenu
                 }
-            } else {
-                VStack(spacing: 12) {
-                    secondaryRoundActions(stacked: false)
-                    HStack(spacing: 12) {
-                        primaryRoundActions(stacked: false)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func secondaryRoundActions(stacked: Bool) -> some View {
-        switch viewModel.roundPhase {
-        case .seatingsReady where viewModel.canUndoLastTable && !viewModel.tables.isEmpty:
-            SecondaryButton(
-                title: "Undo Last Table",
-                action: onRequestUndoLastTable,
-                accessibilityLabel: "Undo last table",
-                accessibilityIdentifier: "Undo Last Table"
-            )
-            .frame(maxWidth: stacked ? .infinity : nil)
-
-        case .review where viewModel.canEdit:
-            SecondaryButton(
-                title: "Edit Scored Round",
-                action: onRequestEditLastRound,
-                accessibilityLabel: "Edit scored round",
-                accessibilityIdentifier: "Edit Last Round"
-            )
-            .frame(maxWidth: stacked ? .infinity : nil)
-
-        default:
-            EmptyView()
-        }
-    }
-
-    @ViewBuilder
-    private func primaryRoundActions(stacked: Bool) -> some View {
-        if stacked {
-            VStack(spacing: 12) {
-                primaryActionContent
-            }
-        } else {
-            HStack(spacing: 12) {
                 primaryActionContent
             }
             .frame(maxWidth: .infinity)
         }
+    }
+
+    private var hasFixActions: Bool {
+        switch viewModel.roundPhase {
+        case .seatingsReady:
+            return true
+        case .scoring:
+            return viewModel.canUndoLastTable
+        case .review:
+            return true
+        case .seating:
+            return false
+        }
+    }
+
+    private var fixMenu: some View {
+        Menu {
+            if viewModel.roundPhase == .seatingsReady {
+                Button("Reshuffle tables", action: reshuffleWithFeedback)
+                    .accessibilityIdentifier("Reshuffle Tables")
+                if viewModel.canUndoLastTable, !viewModel.tables.isEmpty {
+                    Button("Undo last table", role: .destructive, action: onRequestUndoLastTable)
+                        .accessibilityIdentifier("Undo Last Table")
+                }
+            }
+            if viewModel.roundPhase == .scoring, viewModel.canUndoLastTable {
+                Button("Undo last table", role: .destructive, action: onRequestUndoLastTable)
+                    .accessibilityIdentifier("Undo Last Table")
+            }
+            if viewModel.roundPhase == .review {
+                Button("Back to scoring", action: onRequestReopenScoring)
+                if viewModel.canEdit {
+                    Button("Edit scored round", action: onRequestEditLastRound)
+                        .accessibilityIdentifier("Edit Last Round")
+                }
+            }
+        } label: {
+            Image(systemName: "wrench.and.screwdriver")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 52)
+        }
+        .accessibilityLabel(NightCopy.fix)
+        .accessibilityIdentifier("Round Fix")
     }
 
     @ViewBuilder
@@ -219,58 +213,39 @@ struct RoundFlowView: View {
         switch viewModel.roundPhase {
         case .seating:
             PrimaryActionButton(
-                title: viewModel.seatPlayersButtonTitle,
+                title: NightCopy.seatPlayersTitle,
                 action: seatPlayersWithFeedback,
                 isDisabled: !viewModel.canSeatPlayers,
-                accessibilityLabel: viewModel.seatPlayersButtonTitle,
-                accessibilityIdentifier: "Seat Players"
+                accessibilityLabel: NightCopy.seatPlayersTitle,
+                accessibilityIdentifier: NightCopy.seatPlayersID
             )
 
         case .seatingsReady:
-            SecondaryButton(
-                title: "Reshuffle Tables",
-                action: reshuffleWithFeedback,
-                accessibilityLabel: "Reshuffle tables",
-                accessibilityIdentifier: "Reshuffle Tables"
-            )
             PrimaryActionButton(
-                title: "Start Scoring",
+                title: NightCopy.startScoringTitle,
                 action: startScoringWithFeedback,
-                accessibilityLabel: "Start scoring tables",
-                accessibilityIdentifier: "Start Scoring"
+                accessibilityLabel: NightCopy.startScoringTitle,
+                accessibilityIdentifier: NightCopy.startScoringID
             )
 
         case .scoring:
-            if viewModel.tables.count > 1, viewModel.currentScoringTableIndex > 0 {
-                SecondaryButton(
-                    title: "Previous Table",
-                    action: { viewModel.selectScoringTable(viewModel.currentScoringTableIndex - 1) },
-                    accessibilityLabel: "Previous table"
-                )
-            }
-
             if !viewModel.isTableConfirmed(viewModel.currentScoringTableIndex) {
                 PrimaryActionButton(
-                    title: "Done with This Table",
+                    title: NightCopy.doneWithTableTitle,
                     action: confirmCurrentTableWithFeedback,
-                    accessibilityLabel: "Done with this table",
-                    accessibilityIdentifier: "Done with Table"
+                    accessibilityLabel: NightCopy.doneWithTableTitle,
+                    accessibilityIdentifier: NightCopy.doneWithTableID
                 )
             } else if let next = viewModel.tables.indices.first(where: { !viewModel.isTableConfirmed($0) }) {
                 PrimaryActionButton(
-                    title: "Next Table",
+                    title: NightCopy.nextTableTitle,
                     action: { viewModel.selectScoringTable(next) },
-                    accessibilityLabel: "Next table",
-                    accessibilityIdentifier: "Next Table"
+                    accessibilityLabel: NightCopy.nextTableTitle,
+                    accessibilityIdentifier: NightCopy.nextTableID
                 )
             }
 
         case .review:
-            SecondaryButton(
-                title: "Back to Scoring",
-                action: onRequestReopenScoring,
-                accessibilityLabel: "Back to scoring"
-            )
             PrimaryActionButton(
                 title: viewModel.nextRoundButtonTitle,
                 action: onRequestFinishRound,
@@ -306,14 +281,10 @@ struct RoundFlowView: View {
     }
 
     private func confirmCurrentTableWithFeedback() {
-        let tableNumber = viewModel.currentScoringTableIndex + 1
-        viewModel.confirmTable(at: viewModel.currentScoringTableIndex)
+        let tableIndex = viewModel.currentScoringTableIndex
+        viewModel.confirmTable(at: tableIndex)
         AppHaptics.success()
-        if viewModel.allTablesConfirmed {
-            onShowToast("All tables scored — review, then \(viewModel.nextRoundButtonTitle)")
-        } else {
-            onShowToast("Table \(tableNumber) saved")
-        }
+        onTableSaved(tableIndex)
     }
 
     private func movePlayerWithFeedback(toTable tableNumber: Int) {

@@ -11,6 +11,8 @@ struct TournamentDetailView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.palette) private var palette
+    @Environment(\.leagueWindowWidth) private var windowWidth
     @Bindable var viewModel: TournamentDetailViewModel
     var showsAttendanceCoachMark: Bool = false
     var onDismissAttendanceCoachMark: (() -> Void)? = nil
@@ -28,10 +30,10 @@ struct TournamentDetailView: View {
     @State private var showEditRoundPicker = false
     @State private var showUndoLastTableConfirmation = false
     @State private var toastMessage: String?
+    @State private var toastActionTitle: String?
+    @State private var toastAction: (() -> Void)?
     
     var body: some View {
-        let _ = ensureAttendanceViewModel()
-
         Group {
             if viewModel.isOngoing {
                 ongoingContent
@@ -56,6 +58,7 @@ struct TournamentDetailView: View {
             .presentationDetents([.large])
         }
         .onAppear {
+            ensureAttendanceViewModel()
             viewModel.setAsActiveTournament()
             viewModel.refresh()
         }
@@ -155,9 +158,15 @@ struct TournamentDetailView: View {
         } message: {
             Text("Clears saved placements and bonuses for Round \(viewModel.currentRound) of Week \(viewModel.currentWeek) so you can score again.")
         }
-        .toastOverlay(toastMessage)
+        .toastOverlay(toastMessage, actionTitle: toastActionTitle, action: toastAction)
+        .onChange(of: toastMessage) { _, newValue in
+            if newValue == nil {
+                toastActionTitle = nil
+                toastAction = nil
+            }
+        }
         .animation(.easeInOut(duration: 0.2), value: toastMessage)
-        .onPersistenceError(viewModel.persistenceErrorMessage, showToast: showToast, clearError: viewModel.clearPersistenceError)
+        .onPersistenceError(viewModel.persistenceErrorMessage, showToast: { showToast($0) }, clearError: viewModel.clearPersistenceError)
     }
 
     private var showsAttendanceCoachMarkBanner: Bool {
@@ -171,7 +180,7 @@ struct TournamentDetailView: View {
     @ToolbarContentBuilder
     private var tournamentToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            HStack(spacing: 16) {
+            HStack(spacing: 12) {
                 if viewModel.isOngoing, viewModel.activeTab == .standings, !viewModel.standingsForDisplay.isEmpty {
                     ShareLink(item: viewModel.standingsDisplayShareText) {
                         Label("Share", systemImage: "square.and.arrow.up")
@@ -181,36 +190,34 @@ struct TournamentDetailView: View {
                     .accessibilityIdentifier("shareStandings")
                 }
 
-                if viewModel.isOngoing {
-                    Button {
-                        viewModel.goToAttendance()
-                    } label: {
-                        Label("Edit Attendance", systemImage: "person.2")
+                Menu {
+                    if viewModel.isOngoing {
+                        Button {
+                            viewModel.goToAttendance()
+                        } label: {
+                            Label("Edit attendance", systemImage: "person.2")
+                        }
+                        .accessibilityIdentifier("Edit Attendance")
                     }
-                    .adaptiveToolbarLabelStyle(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
-                    .accessibilityLabel("Edit Attendance")
-                    .accessibilityIdentifier("Edit Attendance")
-                }
-
-                if !viewModel.standingsDisplayRows.isEmpty {
-                    Button {
-                        showStandingsDisplay = true
-                    } label: {
-                        Label("Table Display", systemImage: "display")
+                    if !viewModel.standingsDisplayRows.isEmpty {
+                        Button {
+                            showStandingsDisplay = true
+                        } label: {
+                            Label("Table display", systemImage: "display")
+                        }
+                        .accessibilityIdentifier("Standings Display")
                     }
-                    .adaptiveToolbarLabelStyle(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
-                    .accessibilityLabel("Table display mode")
-                    .accessibilityIdentifier("Standings Display")
-                }
-
-                Button {
-                    showRulesSheet = true
+                    Button {
+                        showRulesSheet = true
+                    } label: {
+                        Label("House rules", systemImage: "book.closed")
+                    }
+                    .accessibilityIdentifier("Tournament Rules")
                 } label: {
-                    Label("House Rules", systemImage: "book.closed")
+                    Image(systemName: "ellipsis.circle")
                 }
-                .adaptiveToolbarLabelStyle(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
-                .accessibilityLabel("House Rules")
-                .accessibilityIdentifier("Tournament Rules")
+                .accessibilityLabel("League actions")
+                .accessibilityIdentifier("leagueActions")
             }
         }
     }
@@ -263,7 +270,8 @@ struct TournamentDetailView: View {
     private var sectionTabPicker: some View {
         let chromePadding = AdaptiveLayout.chromeVerticalPadding(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: windowWidth
         )
 
         Group {
@@ -295,7 +303,7 @@ struct TournamentDetailView: View {
                 .padding(.horizontal)
                 .padding(.vertical, chromePadding)
                 .frame(maxWidth: .infinity)
-                .background(Color(.secondarySystemBackground))
+                .background(Color(hex: palette.surface))
             } else {
                 Picker("Section", selection: sectionTabSelection) {
                     ForEach(TournamentDetailTab.allCases, id: \.self) { tab in
@@ -308,7 +316,7 @@ struct TournamentDetailView: View {
                 .padding(.horizontal)
                 .padding(.vertical, chromePadding)
                 .frame(maxWidth: .infinity)
-                .background(Color(.secondarySystemBackground))
+                .background(Color(hex: palette.surface))
             }
         }
     }
@@ -396,7 +404,8 @@ struct TournamentDetailView: View {
             viewModel: viewModel,
             showsSeatPlayersCoachMark: showsGeneratePodsCoachMarkBanner && viewModel.tables.isEmpty,
             onDismissSeatPlayersCoachMark: dismissGeneratePodsCoachMark,
-            onShowToast: showToast,
+            onShowToast: { showToast($0) },
+            onTableSaved: showTableSavedToast,
             onRequestFinishRound: { showNextRoundConfirmation = true },
             onRequestEditLastRound: { showEditLastRoundConfirmation = true },
             onRequestReopenScoring: { showReopenScoringConfirmation = true },
@@ -431,7 +440,7 @@ struct TournamentDetailView: View {
                 }
             }
             .padding()
-            .background(Color(.secondarySystemBackground))
+            .background(Color(hex: palette.surface))
             
             if viewModel.standingsForDisplay.isEmpty {
                 Spacer()
@@ -466,8 +475,11 @@ struct TournamentDetailView: View {
 
     @ViewBuilder
     private var standingsActionRow: some View {
-        let usesWideRow = horizontalSizeClass == .regular
-            && UIDevice.current.userInterfaceIdiom == .pad
+        let usesWideRow = AdaptiveLayout.usesRegularWidthLayout(
+            horizontalSizeClass: horizontalSizeClass,
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: windowWidth
+        )
 
         if usesWideRow {
             HStack(spacing: 12) {
@@ -520,8 +532,24 @@ struct TournamentDetailView: View {
         }
     }
 
-    private func showToast(_ message: String) {
-        ToastPresentation.show(message, binding: $toastMessage)
+    private func showToast(_ message: String, actionTitle: String? = nil, action: (() -> Void)? = nil) {
+        toastActionTitle = actionTitle
+        toastAction = action
+        let duration: Duration = action == nil ? ToastPresentation.defaultDuration : .seconds(5)
+        ToastPresentation.show(message, binding: $toastMessage, duration: duration)
+    }
+
+    private func showTableSavedToast(tableIndex: Int) {
+        let names = viewModel.placementSummary(forTable: tableIndex)
+            .sorted { $0.place < $1.place }
+            .map(\.name)
+        let message = NightCopy.tableSaved(number: tableIndex + 1, namesInFinishOrder: names)
+        showToast(message, actionTitle: NightCopy.undo) {
+            if viewModel.undoLastTable() {
+                AppHaptics.success()
+                showToast("Last table removed")
+            }
+        }
     }
 
     private func ensureAttendanceViewModel() {
@@ -568,7 +596,7 @@ struct TournamentDetailView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(Color(.secondarySystemBackground))
+            .background(Color(hex: palette.surface))
             
             // Week selector (same as ongoing standings)
             HStack {
@@ -584,7 +612,7 @@ struct TournamentDetailView: View {
                 .pickerStyle(.menu)
             }
             .padding()
-            .background(Color(.secondarySystemBackground))
+            .background(Color(hex: palette.surface))
             
             if viewModel.standingsForDisplay.isEmpty {
                 Spacer()

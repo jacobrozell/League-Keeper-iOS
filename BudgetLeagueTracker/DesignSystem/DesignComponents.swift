@@ -124,12 +124,15 @@ struct BrandedGradientBackground: View {
 struct StickyBottomActionBar<Content: View>: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.leagueWindowWidth) private var windowWidth
+    @Environment(\.palette) private var palette
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         let chromePadding = AdaptiveLayout.chromeVerticalPadding(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: windowWidth
         )
 
         VStack(spacing: 0) {
@@ -139,7 +142,7 @@ struct StickyBottomActionBar<Content: View>: View {
                 .padding(.vertical, chromePadding)
         }
         .frame(maxWidth: .infinity)
-        .background(.bar)
+        .background(Color(hex: palette.surface))
         .shadow(color: .black.opacity(0.04), radius: 4, y: -2)
     }
 }
@@ -160,15 +163,18 @@ struct FloatingActionButton: View {
     var accessibilityIdentifier: String?
     let action: () -> Void
 
+    @Environment(\.palette) private var palette
+
     var body: some View {
         let button = Button(action: action) {
             Image(systemName: systemImage)
                 .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color(hex: palette.crestText))
                 .frame(minWidth: 56, minHeight: 56)
-                .background(Color("AccentColor"), in: Circle())
+                .background(Color(hex: palette.gold), in: Circle())
                 .shadow(color: .black.opacity(0.2), radius: 6, y: 3)
         }
+        .buttonStyle(.pressable)
         .accessibilityLabel(accessibilityLabel)
 
         if let accessibilityIdentifier {
@@ -192,13 +198,15 @@ private struct BrandedScreenBackground: ViewModifier {
 private struct BrandedAdaptiveScreen: ViewModifier {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.leagueWindowWidth) private var windowWidth
 
     func body(content: Content) -> some View {
         ZStack {
             BrandedGradientBackground()
             if AdaptiveLayout.usesReadableContentWidth(
                 horizontalSizeClass: horizontalSizeClass,
-                verticalSizeClass: verticalSizeClass
+                verticalSizeClass: verticalSizeClass,
+                containerWidth: windowWidth
             ) {
                 content
                     .frame(maxWidth: AdaptiveLayout.contentMaxWidth, maxHeight: .infinity, alignment: .top)

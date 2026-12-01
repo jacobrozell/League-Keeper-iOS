@@ -19,19 +19,11 @@ final class AchievementsScreenTests: XCTestCase {
         try await super.tearDown()
     }
     
-    /// Navigate to Achievements tab
+    /// Navigate to Achievements from More.
     private func navigateToAchievements() -> Bool {
-        // Wait for main screen to load
         let navBar = app.navigationBars.firstMatch
         guard navBar.waitForExistence(timeout: 5) else { return false }
-        
-        let tabBar = app.tabBars.firstMatch
-        guard tabBar.waitForExistence(timeout: 5) else { return false }
-        
-        let achievementsTab = tabBar.buttons["Achievements"]
-        guard achievementsTab.exists else { return false }
-        achievementsTab.tap()
-        
+        app.navigateToAchievements()
         return app.navigationBars["Achievements"].waitForExistence(timeout: 5)
     }
     

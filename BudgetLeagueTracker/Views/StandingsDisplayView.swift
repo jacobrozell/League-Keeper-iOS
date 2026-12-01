@@ -117,7 +117,7 @@ struct StandingsDisplayView: View {
         .background(
             row.rank == 1
                 ? Color(hex: palette.gold).opacity(0.12)
-                : Color(.secondarySystemGroupedBackground),
+                : Color(hex: palette.surface),
             in: RoundedRectangle(cornerRadius: 16, style: .continuous)
         )
         .accessibilityElement(children: .combine)

@@ -6,6 +6,8 @@ struct RoundScoringView: View {
     var usesSidebarLayout: Bool
     var includeBonusesInList: Bool
 
+    @Environment(\.palette) private var palette
+
     var body: some View {
         if usesSidebarLayout && !includeBonusesInList {
             ipadScoringContent
@@ -20,27 +22,8 @@ struct RoundScoringView: View {
         let players = viewModel.playersForTable(at: tableIndex)
 
         List {
-            if viewModel.tables.count > 1 {
-                Section {
-                    HintText(message: "Score one table at a time. Use All tables below or Next Table to switch.")
-                }
-            }
-
             Section {
                 scoringProgressHeader(tableIndex: tableIndex)
-            }
-
-            if includeBonusesInList,
-               viewModel.achievementsOnThisWeek,
-               !viewModel.activeAchievements.isEmpty {
-                TableBonusesSection(
-                    achievements: viewModel.activeAchievements,
-                    players: players,
-                    displayName: viewModel.displayName(for:),
-                    isChecked: viewModel.isAchievementChecked(playerId:achievementId:),
-                    isDisabled: viewModel.isAchievementCheckDisabled(playerId:achievementId:),
-                    onToggle: viewModel.toggleAchievementCheck(playerId:achievementId:)
-                )
             }
 
             Section {
@@ -62,12 +45,17 @@ struct RoundScoringView: View {
                     .font(.caption)
             }
 
-            if viewModel.tables.count > 1 {
-                Section("All tables") {
-                    ForEach(viewModel.tables.indices, id: \.self) { index in
-                        scoringTablePickerRow(index: index, currentTableIndex: tableIndex)
-                    }
-                }
+            if includeBonusesInList,
+               viewModel.achievementsOnThisWeek,
+               !viewModel.activeAchievements.isEmpty {
+                TableBonusesSection(
+                    achievements: viewModel.activeAchievements,
+                    players: players,
+                    displayName: viewModel.displayName(for:),
+                    isChecked: viewModel.isAchievementChecked(playerId:achievementId:),
+                    isDisabled: viewModel.isAchievementCheckDisabled(playerId:achievementId:),
+                    onToggle: viewModel.toggleAchievementCheck(playerId:achievementId:)
+                )
             }
         }
         .listStyle(.insetGrouped)
@@ -83,7 +71,7 @@ struct RoundScoringView: View {
                 scoringProgressHeader(tableIndex: tableIndex)
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color(hex: palette.surface), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Finish order")
@@ -112,7 +100,7 @@ struct RoundScoringView: View {
                             }
                         }
                     }
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color(hex: palette.surface), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
 
                 if viewModel.tables.count > 1 {
@@ -134,14 +122,25 @@ struct RoundScoringView: View {
 
     @ViewBuilder
     private func scoringProgressHeader(tableIndex: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Table \(tableIndex + 1) of \(viewModel.tables.count)")
-                .font(.headline)
-            Text("\(viewModel.scoredTablesCount) of \(viewModel.tables.count) tables scored")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(NightCopy.tableProgress(index: tableIndex + 1, count: viewModel.tables.count))
+                    .font(.headline)
+                    .foregroundStyle(Color(hex: palette.ink))
+                Text("\(viewModel.scoredTablesCount) of \(viewModel.tables.count) tables scored")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            if tableIndex > 0 {
+                Button(NightCopy.previousTableTitle) {
+                    viewModel.selectScoringTable(tableIndex - 1)
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color(hex: palette.gold))
+                .accessibilityIdentifier(NightCopy.previousTableID)
+            }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private enum TablePickerStyle {
@@ -182,7 +181,7 @@ struct RoundScoringView: View {
                     .padding(.vertical, 12)
                 }
                 .buttonStyle(.plain)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color(hex: palette.surface), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
         }
         .accessibilityLabel(label)

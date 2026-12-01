@@ -4,12 +4,11 @@ import SwiftData
 /// Root content view with TabView navigation.
 /// Manages screen-driven navigation for flows.
 struct ContentView: View {
+    @Environment(\.palette) private var palette
+
     private enum AppTab: Hashable {
-        case tournaments
-        case players
-        case stats
-        case achievements
-        case settings
+        case leagues
+        case more
     }
 
     @Environment(\.modelContext) private var modelContext
@@ -28,7 +27,9 @@ struct ContentView: View {
     @State private var showTournamentStandings = false
     @State private var showOnboarding = false
     @State private var onboardingSampleError: String?
-    @State private var selectedTab: AppTab = .tournaments
+    @State private var selectedTab: AppTab = .leagues
+    @State private var morePath: [MoreDestination] = []
+    @State private var windowWidth: CGFloat = 0
     @State private var tournamentsNavigationPath: [Tournament] = []
     @State private var tabViewModels: TabViewModels?
     @State private var attendanceViewModel: AttendanceViewModel?
@@ -46,48 +47,48 @@ struct ContentView: View {
     private var isInTournamentDetail: Bool {
         !tournamentsNavigationPath.isEmpty
     }
+
+    /// Changes when the live league's next action changes, so the Tonight widget stays current.
+    private var tonightToken: String {
+        guard let live = tournaments.first(where: { $0.status == .ongoing }) else { return "none" }
+        return [
+            live.id,
+            live.name,
+            "\(live.currentWeek)",
+            "\(live.currentRound)",
+            live.statusRaw,
+            "\(live.presentPlayerIds.count)",
+            "\(live.currentRoundPodsPlayerIds.count)",
+            live.roundScoringStarted ? "1" : "0",
+            "\(live.confirmedTableIndices.count)"
+        ].joined(separator: "|")
+    }
     
     var body: some View {
         TabView(selection: $selectedTab) {
-            Tab(value: AppTab.tournaments) {
+            Tab(value: AppTab.leagues) {
                 tournamentsStack
             } label: {
-                Label("Tournaments", systemImage: "trophy.fill")
+                Label("Leagues", systemImage: "trophy.fill")
                     .accessibilityIdentifier("tabTournaments")
             }
 
-            Tab(value: AppTab.players) {
-                playersStack
+            Tab(value: AppTab.more) {
+                moreStack
             } label: {
-                Label("Players", systemImage: "person.crop.rectangle.stack")
-                    .accessibilityIdentifier("tabPlayers")
-            }
-
-            Tab(value: AppTab.stats) {
-                statsStack
-            } label: {
-                Label("Stats", systemImage: "chart.bar")
-                    .accessibilityIdentifier("tabStats")
-            }
-
-            Tab(value: AppTab.achievements) {
-                achievementsStack
-            } label: {
-                Label("Achievements", systemImage: "star")
-                    .accessibilityIdentifier("tabAchievements")
-            }
-
-            Tab(value: AppTab.settings) {
-                settingsStack
-            } label: {
-                Label("Settings", systemImage: "gearshape.fill")
-                    .accessibilityIdentifier("tabSettings")
+                Label("More", systemImage: "ellipsis.circle")
+                    .accessibilityIdentifier("tabMore")
             }
         }
-        .tint(Color("AccentColor"))
+        .tint(Color(hex: palette.gold))
+        .verticalTabBarClearance()
+        .leagueNavigationBarBackground()
+        .readLeagueWindowWidth(into: $windowWidth)
+        .environment(\.leagueWindowWidth, windowWidth)
         .brandedAdaptiveScreen()
         .modifier(OptionalDynamicTypeSize(isAccessibilityUITest: isAccessibilityUITest))
         .onAppear {
+            TonightWidgetPublisher.publish(tournaments: tournaments)
             UITestBootstrap.applyIfNeeded(context: modelContext)
             if tabViewModels == nil {
                 tabViewModels = TabViewModels(context: modelContext)
@@ -96,7 +97,8 @@ struct ContentView: View {
                 attendanceViewModel = AttendanceViewModel(context: modelContext)
             }
             if let snapshotTab = UITestSnapshot.consumePendingMainTab() {
-                selectedTab = appTab(for: snapshotTab)
+                selectedTab = .more
+                morePath = [moreDestination(for: snapshotTab)]
             }
             UITestBootstrap.openPendingTournamentDetailIfNeeded(
                 context: modelContext,
@@ -106,6 +108,9 @@ struct ContentView: View {
         }
         .onChange(of: players.count) { _, _ in checkOnboarding() }
         .onChange(of: tournaments.count) { _, _ in checkOnboarding() }
+        .onChange(of: tonightToken) { _, _ in
+            TonightWidgetPublisher.publish(tournaments: tournaments)
+        }
         .fullScreenCover(isPresented: $showOnboarding) {
             OnboardingView { completeOnboarding($0) }
         }
@@ -199,53 +204,35 @@ struct ContentView: View {
     }
     
     @ViewBuilder
-    private var playersStack: some View {
-        NavigationStack {
-            if let tabViewModels {
+    private var moreStack: some View {
+        NavigationStack(path: $morePath) {
+            MoreHomeView()
+                .navigationDestination(for: MoreDestination.self) { destination in
+                    moreDestinationView(destination)
+                }
+                .navigationDestination(for: Player.self) { player in
+                    PlayerDetailView(viewModel: PlayerDetailViewModel(context: modelContext, player: player))
+                }
+        }
+        .toolbar(shouldHideTabBar ? .hidden : .visible, for: .tabBar)
+    }
+
+    @ViewBuilder
+    private func moreDestinationView(_ destination: MoreDestination) -> some View {
+        if let tabViewModels {
+            switch destination {
+            case .players:
                 PlayersView(viewModel: tabViewModels.players)
-                    .navigationDestination(for: Player.self) { player in
-                        PlayerDetailView(viewModel: PlayerDetailViewModel(context: modelContext, player: player))
-                    }
-            } else {
-                ProgressView()
-            }
-        }
-        .toolbar(shouldHideTabBar ? .hidden : .visible, for: .tabBar)
-    }
-    
-    @ViewBuilder
-    private var statsStack: some View {
-        NavigationStack {
-            if let tabViewModels {
-                StatsView(viewModel: tabViewModels.stats)
-                    .navigationDestination(for: Player.self) { player in
-                        PlayerDetailView(viewModel: PlayerDetailViewModel(context: modelContext, player: player))
-                    }
-            } else {
-                ProgressView()
-            }
-        }
-        .toolbar(shouldHideTabBar ? .hidden : .visible, for: .tabBar)
-    }
-    
-    @ViewBuilder
-    private var achievementsStack: some View {
-        NavigationStack {
-            if let tabViewModels {
+            case .achievements:
                 AchievementsView(viewModel: tabViewModels.achievements)
-            } else {
-                ProgressView()
+            case .stats:
+                StatsView(viewModel: tabViewModels.stats)
+            case .settings:
+                SettingsView(onViewOnboarding: { showOnboarding = true })
             }
+        } else {
+            ProgressView()
         }
-        .toolbar(shouldHideTabBar ? .hidden : .visible, for: .tabBar)
-    }
-    
-    @ViewBuilder
-    private var settingsStack: some View {
-        NavigationStack {
-            SettingsView(onViewOnboarding: { showOnboarding = true })
-        }
-        .toolbar(shouldHideTabBar ? .hidden : .visible, for: .tabBar)
     }
 
     private func checkOnboarding() {
@@ -268,7 +255,7 @@ struct ContentView: View {
         case .loadSample:
             do {
                 let result = try DemoLeagueLoader.load(into: modelContext)
-                selectedTab = .tournaments
+                selectedTab = .leagues
                 openTournamentDetail(tournamentId: result.tournamentId)
             } catch {
                 onboardingSampleError = error.localizedDescription
@@ -295,7 +282,7 @@ struct ContentView: View {
         }
     }
 
-    private func appTab(for tab: ContentViewSnapshotTab) -> AppTab {
+    private func moreDestination(for tab: ContentViewSnapshotTab) -> MoreDestination {
         switch tab {
         case .stats: return .stats
         case .achievements: return .achievements

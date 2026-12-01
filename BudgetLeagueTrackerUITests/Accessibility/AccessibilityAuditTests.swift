@@ -237,17 +237,10 @@ final class AccessibilityAuditTests: XCTestCase {
             return
         }
         
-        // Navigate to Stats
-        let statsTab = tabBar.buttons["Stats"]
-        if statsTab.exists {
-            statsTab.tap()
+        if tabBar.buttons["More"].exists {
+            app.navigateToStats()
             XCTAssertTrue(app.navigationBars["Stats"].waitForExistence(timeout: 5), "Stats screen should render")
-        }
-        
-        // Navigate to Achievements
-        let achievementsTab = tabBar.buttons["Achievements"]
-        if achievementsTab.exists {
-            achievementsTab.tap()
+            app.navigateToAchievements()
             XCTAssertTrue(app.navigationBars["Achievements"].waitForExistence(timeout: 5), "Achievements screen should render")
         }
     }
@@ -278,12 +271,10 @@ final class AccessibilityAuditTests: XCTestCase {
         let tabBar = app.tabBars.firstMatch
         XCTAssertTrue(tabBar.waitForExistence(timeout: 10), "Tab bar should be visible")
 
-        let statsTab = tabBar.buttons["Stats"]
-        XCTAssertTrue(statsTab.waitForExistence(timeout: 8), "Stats tab should exist")
-        statsTab.tap()
+        app.navigateToStats()
 
         XCTAssertTrue(
-            app.navigationBars.firstMatch.waitForExistence(timeout: 12),
+            app.navigationBars["Stats"].waitForExistence(timeout: 12),
             "Stats navigation bar should appear"
         )
 
@@ -321,7 +312,7 @@ final class AccessibilityAuditTests: XCTestCase {
         }
         
         // Navigate through tabs - only the tabs that exist in the app
-        for tab in ["Tournaments", "Players", "Stats", "Achievements"] {
+        for tab in ["Leagues", "More"] {
             let tabButton = tabBar.buttons[tab]
             if tabButton.exists {
                 XCTAssertTrue(tabButton.isEnabled, "\(tab) tab should be enabled")
@@ -404,7 +395,7 @@ final class AccessibilityAuditTests: XCTestCase {
         }
         
         // Navigate through screens
-        let tabs = ["Players", "Stats", "Achievements", "Tournaments"]
+        let tabs = ["More", "Leagues"]
         for tab in tabs {
             let tabButton = tabBar.buttons[tab]
             if tabButton.exists {

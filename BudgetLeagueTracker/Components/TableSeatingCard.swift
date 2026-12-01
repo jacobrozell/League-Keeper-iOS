@@ -13,6 +13,8 @@ struct TableSeatingCard: View {
     var isConfirmed: Bool = false
     var style: TableSeatingCardStyle = .compact
 
+    @Environment(\.palette) private var palette
+
     var body: some View {
         Group {
             switch style {
@@ -65,7 +67,7 @@ struct TableSeatingCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Color(hex: palette.surface), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     @ViewBuilder

@@ -6,6 +6,7 @@ struct AchievementFormView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.leagueWindowWidth) private var windowWidth
 
     var body: some View {
         NavigationStack {
@@ -148,7 +149,8 @@ struct AchievementFormView: View {
         if AdaptiveLayout.usesMenuPickerStyle(
             dynamicType: dynamicTypeSize,
             verticalSizeClass: verticalSizeClass,
-            horizontalSizeClass: horizontalSizeClass
+            horizontalSizeClass: horizontalSizeClass,
+            containerWidth: windowWidth
         ) {
             picker.pickerStyle(.menu)
         } else {

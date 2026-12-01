@@ -13,35 +13,54 @@ extension XCUIApplication {
         }
     }
     
-    /// Navigate to Tournaments tab
+    /// Navigate to the Leagues tab
     func navigateToTournaments() {
         let tabBar = tabBars.firstMatch
         if tabBar.waitForExistence(timeout: 5) {
-            let tournamentsTab = tabBar.buttons["Tournaments"]
-            if tournamentsTab.exists {
-                tournamentsTab.tap()
+            let leaguesTab = tabBar.buttons["Leagues"]
+            if leaguesTab.exists {
+                leaguesTab.tap()
             }
         }
     }
+
+    /// Opens a screen that lives under the More tab, popping back to the list first.
+    func navigateToMorePage(titled title: String, identifier: String) {
+        navigateToTab("More")
+        if navigationBars[title].waitForExistence(timeout: 1) {
+            return
+        }
+        let row = buttons[identifier]
+        if !row.waitForExistence(timeout: 1) {
+            let back = navigationBars.buttons.firstMatch
+            if back.exists {
+                back.tap()
+            }
+        }
+        let target = buttons[identifier]
+        if target.waitForExistence(timeout: 4) {
+            target.tap()
+        }
+    }
     
-    /// Navigate to Players tab
+    /// Navigate to Players
     func navigateToPlayers() {
-        navigateToTab("Players")
+        navigateToMorePage(titled: "Players", identifier: "morePlayers")
     }
     
-    /// Navigate to Stats tab
+    /// Navigate to Stats
     func navigateToStats() {
-        navigateToTab("Stats")
+        navigateToMorePage(titled: "Stats", identifier: "moreStats")
     }
     
-    /// Navigate to Achievements tab
+    /// Navigate to Achievements
     func navigateToAchievements() {
-        navigateToTab("Achievements")
+        navigateToMorePage(titled: "Achievements", identifier: "moreAchievements")
     }
     
-    /// Navigate to Settings tab
+    /// Navigate to Settings
     func navigateToSettings() {
-        navigateToTab("Settings")
+        navigateToMorePage(titled: "Settings", identifier: "moreSettings")
     }
 
     /// Opens a seeded ongoing tournament from the tournaments list (requires `UI-Testing-Seed-*` launch arg).

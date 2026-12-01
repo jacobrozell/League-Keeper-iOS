@@ -94,6 +94,7 @@ struct RoundAchievementsPreviewSection: View {
 
 struct RoundAchievementsPreviewPanel: View {
     @Bindable var viewModel: TournamentDetailViewModel
+    @Environment(\.palette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -109,7 +110,7 @@ struct RoundAchievementsPreviewPanel: View {
             )
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color(hex: palette.surface), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -162,6 +163,7 @@ struct RoundWeeklyStandingsPreviewSection: View {
 
 struct RoundWeeklyStandingsPreviewPanel: View {
     @Bindable var viewModel: TournamentDetailViewModel
+    @Environment(\.palette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -173,7 +175,7 @@ struct RoundWeeklyStandingsPreviewPanel: View {
             RoundWeeklyStandingsPreviewContent(viewModel: viewModel)
                 .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color(hex: palette.surface), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -183,6 +185,7 @@ struct RoundWeeklyStandingsPreviewPanel: View {
 
 struct RoundScoringBonusesPanel: View {
     @Bindable var viewModel: TournamentDetailViewModel
+    @Environment(\.palette) private var palette
 
     var body: some View {
         let tableIndex = viewModel.currentScoringTableIndex
@@ -246,7 +249,7 @@ struct RoundScoringBonusesPanel: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color(hex: palette.surface), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -263,11 +266,13 @@ struct TableRankRow: View {
     let onMoveUp: () -> Void
     let onMoveDown: () -> Void
 
+    @Environment(\.palette) private var palette
+
     var body: some View {
         HStack(spacing: 12) {
             Text(placementLabel)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(rank == 1 ? AppConstants.AccessibleColors.activeStatus : .secondary)
+                .foregroundStyle(rank == 1 ? Color(hex: palette.gold) : .secondary)
                 .frame(width: 36, alignment: .leading)
 
             Text(name)

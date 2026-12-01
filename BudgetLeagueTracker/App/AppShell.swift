@@ -31,6 +31,7 @@ struct AppShell: View {
             }
         }
         .preferredColorScheme(preferredColorScheme)
+        .leagueWindowChrome()
         .task(id: showSplash) {
             guard showSplash else { return }
             // Brief branded moment so the loader reads as intentional, not a flash.

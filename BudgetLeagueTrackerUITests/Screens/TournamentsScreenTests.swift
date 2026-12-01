@@ -69,21 +69,11 @@ final class TournamentsScreenTests: XCTestCase {
             return
         }
         
-        // Check for Tournaments tab
-        let tournamentsTab = tabBar.buttons["Tournaments"]
-        XCTAssertTrue(tournamentsTab.exists, "Tournaments tab should exist")
-        
-        // Check for Players tab
-        let playersTab = tabBar.buttons["Players"]
-        XCTAssertTrue(playersTab.exists, "Players tab should exist")
-        
-        // Check for Stats tab
-        let statsTab = tabBar.buttons["Stats"]
-        XCTAssertTrue(statsTab.exists, "Stats tab should exist")
-        
-        // Check for Achievements tab
-        let achievementsTab = tabBar.buttons["Achievements"]
-        XCTAssertTrue(achievementsTab.exists, "Achievements tab should exist")
+        let leaguesTab = tabBar.buttons["Leagues"]
+        XCTAssertTrue(leaguesTab.exists, "Leagues tab should exist")
+
+        let moreTab = tabBar.buttons["More"]
+        XCTAssertTrue(moreTab.exists, "More tab should exist")
     }
     
     func testSwitchToStatsTab() {
@@ -97,9 +87,8 @@ final class TournamentsScreenTests: XCTestCase {
             return
         }
         
-        let statsTab = tabBar.buttons["Stats"]
-        guard statsTab.exists else { return }
-        statsTab.tap()
+        guard tabBar.buttons["More"].exists else { return }
+        app.navigateToStats()
         
         // Verify Stats screen appears
         let statsTitle = app.navigationBars["Stats"]
@@ -116,9 +105,8 @@ final class TournamentsScreenTests: XCTestCase {
             return
         }
 
-        let achievementsTab = tabBar.buttons["Achievements"]
-        guard achievementsTab.exists else { return }
-        achievementsTab.tap()
+        guard tabBar.buttons["More"].exists else { return }
+        app.navigateToAchievements()
 
         let achievementsTitle = app.navigationBars["Achievements"]
         XCTAssertTrue(achievementsTitle.waitForExistence(timeout: 5))
@@ -149,8 +137,8 @@ final class TournamentsScreenTests: XCTestCase {
         XCTAssertTrue(navBar.waitForExistence(timeout: 5), "Navigation bar should be visible in dark mode")
 
         let tabBar = app.tabBars.firstMatch
-        let tournamentsTab = tabBar.buttons["Tournaments"]
-        XCTAssertTrue(tournamentsTab.waitForExistence(timeout: 3), "Tournaments tab should exist in dark mode")
+        let leaguesTab = tabBar.buttons["Leagues"]
+        XCTAssertTrue(leaguesTab.waitForExistence(timeout: 3), "Leagues tab should exist in dark mode")
 
         let createButton = app.buttons["Create Tournament"]
         let emptyMessage = app.staticTexts["No tournaments yet"]
@@ -171,9 +159,9 @@ final class TournamentsScreenTests: XCTestCase {
 
         let tabBar = app.tabBars.firstMatch
         if tabBar.waitForExistence(timeout: 5) {
-            let tournamentsTab = tabBar.buttons["Tournaments"]
-            XCTAssertTrue(tournamentsTab.exists, "Tournaments tab should be present in landscape")
-            XCTAssertTrue(tournamentsTab.isHittable, "Tournaments tab should be hittable in landscape")
+            let leaguesTab = tabBar.buttons["Leagues"]
+            XCTAssertTrue(leaguesTab.exists, "Leagues tab should be present in landscape")
+            XCTAssertTrue(leaguesTab.isHittable, "Leagues tab should be hittable in landscape")
         }
     }
 

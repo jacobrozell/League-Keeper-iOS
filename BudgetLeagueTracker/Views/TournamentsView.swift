@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// Tournaments view - displays list of ongoing and completed tournaments.
 /// This is the main entry point of the app (renamed from Dashboard).
@@ -16,7 +17,7 @@ struct TournamentsView: View {
                 emptyState
             }
         }
-        .navigationTitle("Tournaments")
+        .navigationTitle("Leagues")
         .adaptiveContentWidth()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -82,10 +83,44 @@ struct TournamentsView: View {
     @ViewBuilder
     private var tournamentsList: some View {
         List {
-            // Ongoing tournaments section
-            if viewModel.hasOngoingTournaments {
+            if let featured = viewModel.ongoingTournaments.first {
                 Section {
-                    ForEach(viewModel.ongoingTournaments, id: \.id) { tournament in
+                    NavigationLink(value: featured) {
+                        LiveLeagueCard(
+                            name: featured.name,
+                            statusLine: NightCopy.weekRound(
+                                week: featured.currentWeek,
+                                round: featured.currentRound,
+                                roundsPerWeek: AppConstants.League.roundsPerWeek
+                            ),
+                            actionTitle: viewModel.liveActionTitle(for: featured)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .navigationLinkIndicatorVisibility(.hidden)
+                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 8, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .accessibilityIdentifier("tournament-\(featured.name)")
+                    .contextMenu {
+                        Button {
+                            viewModel.openEdit(featured)
+                        } label: {
+                            Label("Edit", systemImage: "pencil")
+                        }
+                        Button(role: .destructive) {
+                            viewModel.requestDelete(featured)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                    }
+                }
+            }
+
+            let otherOngoing = Array(viewModel.ongoingTournaments.dropFirst())
+            if !otherOngoing.isEmpty {
+                Section {
+                    ForEach(otherOngoing, id: \.id) { tournament in
                         NavigationLink(value: tournament) {
                             TournamentCell(
                                 tournament: tournament,
@@ -123,7 +158,7 @@ struct TournamentsView: View {
                         }
                     }
                 } header: {
-                    Text("Ongoing")
+                    Text("Other leagues")
                         .accessibilityAddTraits(.isHeader)
                 }
             }
@@ -218,6 +253,52 @@ struct TournamentsView: View {
             .padding(.bottom, 32)
         }
         .adaptiveEmptyStateLayout()
+    }
+}
+
+/// Home card for the league the host is running now.
+private struct LiveLeagueCard: View {
+    let name: String
+    let statusLine: String
+    let actionTitle: String
+
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(NightCopy.liveLeague)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color(hex: palette.gold))
+                .textCase(.uppercase)
+
+            Text(name)
+                .font(.system(.title2, design: .serif).weight(.semibold))
+                .foregroundStyle(Color(hex: palette.ink))
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(statusLine)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            Text(actionTitle)
+                .font(.headline)
+                .foregroundStyle(Color(hex: palette.crestText))
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 52)
+                .background(
+                    Color(hex: palette.gold),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(hex: palette.surface), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(Color(hex: palette.line).opacity(0.5), lineWidth: 0.5)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(NightCopy.liveLeague), \(name), \(statusLine), \(actionTitle)")
     }
 }
 

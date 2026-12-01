@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import Testing
 @testable import BudgetLeagueTracker
 
@@ -15,13 +14,22 @@ struct AdaptiveLayoutTests {
 
     @Test("uses stacked row layout in iPhone landscape compact height")
     func stackedInLandscape() {
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        let stacks = AdaptiveLayout.usesStackedRowLayout(
-            dynamicType: .large,
-            verticalSizeClass: .compact,
-            horizontalSizeClass: .regular
+        #expect(
+            AdaptiveLayout.usesStackedRowLayout(
+                dynamicType: .large,
+                verticalSizeClass: .compact,
+                horizontalSizeClass: .regular,
+                containerWidth: 874
+            )
         )
-        #expect(stacks == !isPad)
+        #expect(
+            !AdaptiveLayout.usesStackedRowLayout(
+                dynamicType: .large,
+                verticalSizeClass: .compact,
+                horizontalSizeClass: .regular,
+                containerWidth: 1180
+            )
+        )
     }
 
     @Test("uses stacked row layout for accessibility text sizes")
@@ -72,12 +80,27 @@ struct AdaptiveLayoutTests {
 
     @Test("iPhone landscape uses phone layout, not iPad two-column")
     func iPhoneLandscapeUsesPhoneLayout() {
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        let usesWideLayout = AdaptiveLayout.usesTwoColumnLayout(
-            horizontalSizeClass: .regular,
-            verticalSizeClass: .compact
+        #expect(
+            !AdaptiveLayout.usesTwoColumnLayout(
+                horizontalSizeClass: .regular,
+                verticalSizeClass: .compact,
+                containerWidth: 874
+            )
         )
-        #expect(usesWideLayout == isPad)
+        #expect(
+            AdaptiveLayout.usesTwoColumnLayout(
+                horizontalSizeClass: .compact,
+                verticalSizeClass: .regular,
+                containerWidth: 800
+            )
+        )
+        #expect(
+            AdaptiveLayout.usesTwoColumnLayout(
+                horizontalSizeClass: .regular,
+                verticalSizeClass: .compact,
+                containerWidth: 1180
+            )
+        )
     }
 
     @Test("uses menu section picker for accessibility text sizes")
@@ -111,43 +134,67 @@ struct AdaptiveLayoutTests {
         #expect(AdaptiveLayout.usesStackedPodsActionBar(dynamicType: .accessibility1))
         #expect(!AdaptiveLayout.usesStackedPodsActionBar(dynamicType: .large))
 
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        let stacksInLandscape = AdaptiveLayout.usesStackedPodsActionBar(
-            dynamicType: .large,
-            verticalSizeClass: .compact,
-            horizontalSizeClass: .regular
-        )
-        #expect(stacksInLandscape == !isPad)
-    }
-
-    @Test("iPad landscape uses compact vertical chrome")
-    func iPadLandscapeCompactChrome() {
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        let usesChrome = AdaptiveLayout.usesCompactVerticalChrome(
-            horizontalSizeClass: .regular,
-            verticalSizeClass: .compact
-        )
-        #expect(usesChrome == isPad)
-
-        if isPad {
-            #expect(
-                AdaptiveLayout.chromeVerticalPadding(
-                    horizontalSizeClass: .regular,
-                    verticalSizeClass: .compact
-                ) == 4
+        #expect(
+            AdaptiveLayout.usesStackedPodsActionBar(
+                dynamicType: .large,
+                verticalSizeClass: .compact,
+                horizontalSizeClass: .regular,
+                containerWidth: 874
             )
-        }
+        )
+        #expect(
+            !AdaptiveLayout.usesStackedPodsActionBar(
+                dynamicType: .large,
+                verticalSizeClass: .compact,
+                horizontalSizeClass: .regular,
+                containerWidth: 1180
+            )
+        )
     }
 
-    @Test("iPad landscape keeps segmented menu pickers at default text")
-    func iPadLandscapeSegmentedPickers() {
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        let usesMenu = AdaptiveLayout.usesMenuPickerStyle(
-            dynamicType: .large,
-            verticalSizeClass: .compact,
-            horizontalSizeClass: .regular
+    @Test("wide landscape uses compact vertical chrome")
+    func iPadLandscapeCompactChrome() {
+        #expect(
+            AdaptiveLayout.usesCompactVerticalChrome(
+                horizontalSizeClass: .regular,
+                verticalSizeClass: .compact,
+                containerWidth: 1180
+            )
         )
-        #expect(usesMenu == !isPad)
+        #expect(
+            !AdaptiveLayout.usesCompactVerticalChrome(
+                horizontalSizeClass: .regular,
+                verticalSizeClass: .compact,
+                containerWidth: 874
+            )
+        )
+        #expect(
+            AdaptiveLayout.chromeVerticalPadding(
+                horizontalSizeClass: .regular,
+                verticalSizeClass: .compact,
+                containerWidth: 1180
+            ) == 4
+        )
+    }
+
+    @Test("wide landscape keeps segmented menu pickers at default text")
+    func iPadLandscapeSegmentedPickers() {
+        #expect(
+            !AdaptiveLayout.usesMenuPickerStyle(
+                dynamicType: .large,
+                verticalSizeClass: .compact,
+                horizontalSizeClass: .regular,
+                containerWidth: 1180
+            )
+        )
+        #expect(
+            AdaptiveLayout.usesMenuPickerStyle(
+                dynamicType: .large,
+                verticalSizeClass: .compact,
+                horizontalSizeClass: .regular,
+                containerWidth: 874
+            )
+        )
     }
 
     @Test("does not use menu picker in portrait at default text size")

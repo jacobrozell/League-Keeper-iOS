@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// A secondary action button with iOS HIG-compliant styling.
-/// Uses `.bordered` style with 44pt minimum touch target.
+/// Full-width secondary action on a muted surface.
 struct SecondaryButton: View {
     let title: String
     let action: () -> Void
@@ -10,16 +9,25 @@ struct SecondaryButton: View {
     var accessibilityIdentifier: String?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    
+    @Environment(\.palette) private var palette
+
     var body: some View {
         let button = Button(action: action) {
             Text(title)
+                .font(.headline)
                 .multilineTextAlignment(.center)
+                .foregroundStyle(Color(hex: palette.ink))
                 .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: AppConstants.UI.minTouchTargetHeight)
+                .frame(minHeight: 52)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(
+                    Color(hex: palette.surface2),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.pressable)
         .disabled(isDisabled)
         .accessibilityLabel(accessibilityLabel ?? title)
 
@@ -34,7 +42,6 @@ struct SecondaryButton: View {
 #Preview {
     VStack(spacing: 16) {
         SecondaryButton(title: "Cancel") {}
-        
         SecondaryButton(title: "Disabled", action: {}, isDisabled: true)
     }
     .padding()

@@ -12,6 +12,7 @@ struct AttendanceView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.leagueWindowWidth) private var windowWidth
     @Bindable var viewModel: AttendanceViewModel
     var navigationStyle: NavigationStyle = .embedded
     /// When true, shows a banner that attendance is already confirmed for this week.
@@ -66,7 +67,8 @@ struct AttendanceView: View {
 
                 if AdaptiveLayout.usesTwoColumnPlayerGrid(
                     horizontalSizeClass: horizontalSizeClass,
-                    verticalSizeClass: verticalSizeClass
+                    verticalSizeClass: verticalSizeClass,
+                    containerWidth: windowWidth
                 ) {
                     LazyVGrid(
                         columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],

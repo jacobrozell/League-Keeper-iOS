@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// Shared size-class and Dynamic Type helpers for adaptive navigation and list chrome.
 enum AdaptiveLayout {
@@ -18,6 +17,12 @@ enum AdaptiveLayout {
     /// Horizontal gap between sidebar and main column.
     static let columnSpacing: CGFloat = 20
 
+    /// Tall windows at least this wide use the iPad column, even if the size class is wrong.
+    static let wideWindowMinWidth: CGFloat = 744
+
+    /// Short windows (landscape) only use the wide layout above a phone's width.
+    static let shortWideWindowMinWidth: CGFloat = 1000
+
     /// Extra bottom inset so empty-state actions clear the tab bar at large Dynamic Type.
     static func tabBarClearance(for dynamicType: DynamicTypeSize) -> CGFloat {
         if dynamicType >= .accessibility5 { return 220 }
@@ -33,56 +38,62 @@ enum AdaptiveLayout {
         return 96
     }
 
-    /// iPad landscape: regular width with limited vertical space (not iPhone landscape).
-    @MainActor
+    /// Wide short windows (iPad landscape, large Stage Manager) use tighter chrome.
     static func usesCompactVerticalChrome(
         horizontalSizeClass: UserInterfaceSizeClass?,
-        verticalSizeClass: UserInterfaceSizeClass? = nil
+        verticalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> Bool {
         guard verticalSizeClass == .compact else { return false }
-        guard horizontalSizeClass == .regular else { return false }
-        return UIDevice.current.userInterfaceIdiom == .pad
+        return usesRegularWidthLayout(
+            horizontalSizeClass: horizontalSizeClass,
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: containerWidth
+        )
     }
 
-    /// Tighter vertical padding for chrome bars on iPad landscape.
-    @MainActor
+    /// Tighter vertical padding for chrome bars on wide landscape windows.
     static func chromeVerticalPadding(
         horizontalSizeClass: UserInterfaceSizeClass?,
-        verticalSizeClass: UserInterfaceSizeClass? = nil
+        verticalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> CGFloat {
         usesCompactVerticalChrome(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: containerWidth
         ) ? 4 : 8
     }
 
     /// Prefer vertical row layout when text is large or horizontal space is tight.
-    @MainActor
     static func usesStackedRowLayout(
         dynamicType: DynamicTypeSize,
         verticalSizeClass: UserInterfaceSizeClass? = nil,
-        horizontalSizeClass: UserInterfaceSizeClass? = nil
+        horizontalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> Bool {
         if dynamicType.isAccessibilitySize { return true }
         guard verticalSizeClass == .compact else { return false }
-        return !isPadLandscape(
+        return !usesRegularWidthLayout(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: containerWidth
         )
     }
 
     /// Prefer menu-style pickers when labels won't fit segmented controls (landscape or large text).
-    @MainActor
     static func usesMenuPickerStyle(
         dynamicType: DynamicTypeSize,
         verticalSizeClass: UserInterfaceSizeClass? = nil,
-        horizontalSizeClass: UserInterfaceSizeClass? = nil
+        horizontalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> Bool {
         if dynamicType.isAccessibilitySize { return true }
         guard verticalSizeClass == .compact else { return false }
-        return !isPadLandscape(
+        return !usesRegularWidthLayout(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: containerWidth
         )
     }
 
@@ -100,80 +111,74 @@ enum AdaptiveLayout {
     }
 
     /// Stack the pods action bar vertically in iPhone landscape or at large accessibility text sizes.
-    @MainActor
     static func usesStackedPodsActionBar(
         dynamicType: DynamicTypeSize,
         verticalSizeClass: UserInterfaceSizeClass? = nil,
-        horizontalSizeClass: UserInterfaceSizeClass? = nil
+        horizontalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> Bool {
-        if dynamicType.isAccessibilitySize { return true }
-        guard verticalSizeClass == .compact else { return false }
-        return !isPadLandscape(
+        usesStackedRowLayout(
+            dynamicType: dynamicType,
+            verticalSizeClass: verticalSizeClass,
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            containerWidth: containerWidth
         )
     }
 
-    @MainActor
-    private static func isPadLandscape(
-        horizontalSizeClass: UserInterfaceSizeClass?,
-        verticalSizeClass: UserInterfaceSizeClass?
-    ) -> Bool {
-        usesCompactVerticalChrome(
-            horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
-        )
-    }
-
-    /// Regular-width layout: iPad at regular horizontal size, excluding iPhone landscape.
-    /// iPhone landscape reports regular horizontal + compact vertical — treat as phone layout.
-    @MainActor
+    /// Wide layout from the measured window, not the device type.
+    /// A short window counts only when it is wider than a phone in landscape.
+    /// A tall window counts at 744pt even if the size class is still compact.
     static func usesRegularWidthLayout(
         horizontalSizeClass: UserInterfaceSizeClass?,
-        verticalSizeClass: UserInterfaceSizeClass? = nil
+        verticalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> Bool {
-        guard horizontalSizeClass == .regular else { return false }
         if verticalSizeClass == .compact {
-            return UIDevice.current.userInterfaceIdiom == .pad
+            return containerWidth >= shortWideWindowMinWidth
         }
-        return true
+        if containerWidth >= wideWindowMinWidth { return true }
+        if containerWidth > 0 { return false }
+        return horizontalSizeClass == .regular
     }
 
     /// Whether content should use the readable max width (iPad and other regular-width layouts).
-    @MainActor
     static func usesReadableContentWidth(
         horizontalSizeClass: UserInterfaceSizeClass?,
-        verticalSizeClass: UserInterfaceSizeClass? = nil
+        verticalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> Bool {
         usesRegularWidthLayout(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: containerWidth
         )
     }
 
-    /// Side-by-side sidebar + main content on iPad and other regular-width layouts.
-    @MainActor
+    /// Side-by-side sidebar + main content on wide windows.
     static func usesTwoColumnLayout(
         horizontalSizeClass: UserInterfaceSizeClass?,
-        verticalSizeClass: UserInterfaceSizeClass? = nil
+        verticalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> Bool {
         usesRegularWidthLayout(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: containerWidth
         )
     }
 
     /// Stack sidebar panels above main content when side-by-side columns are too narrow for large text.
-    @MainActor
     static func usesStackedSidebarLayout(
         dynamicType: DynamicTypeSize,
         horizontalSizeClass: UserInterfaceSizeClass?,
-        verticalSizeClass: UserInterfaceSizeClass? = nil
+        verticalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> Bool {
         guard dynamicType.isAccessibilitySize else { return false }
         return usesRegularWidthLayout(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: containerWidth
         )
     }
 
@@ -186,27 +191,29 @@ enum AdaptiveLayout {
     }
 
     /// Two-column grid for player toggle lists on regular-width layouts.
-    @MainActor
     static func usesTwoColumnPlayerGrid(
         horizontalSizeClass: UserInterfaceSizeClass?,
-        verticalSizeClass: UserInterfaceSizeClass? = nil
+        verticalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> Bool {
         usesRegularWidthLayout(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: containerWidth
         )
     }
 
     /// Grid columns for table cards on regular-width layouts.
-    @MainActor
     static func tableCardGridColumns(
         tableCount: Int,
         horizontalSizeClass: UserInterfaceSizeClass?,
-        verticalSizeClass: UserInterfaceSizeClass? = nil
+        verticalSizeClass: UserInterfaceSizeClass? = nil,
+        containerWidth: CGFloat = 0
     ) -> [GridItem] {
         guard usesRegularWidthLayout(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: containerWidth
         ) else {
             return [GridItem(.flexible())]
         }
@@ -218,11 +225,13 @@ enum AdaptiveLayout {
 private struct AdaptiveContentWidth: ViewModifier {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.leagueWindowWidth) private var windowWidth
 
     func body(content: Content) -> some View {
         if AdaptiveLayout.usesReadableContentWidth(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: windowWidth
         ) {
             content
                 .frame(maxWidth: AdaptiveLayout.contentMaxWidth)
@@ -257,13 +266,15 @@ struct AdaptiveSidebarLayout<Sidebar: View, Main: View>: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.leagueWindowWidth) private var windowWidth
     @ViewBuilder let sidebar: () -> Sidebar
     @ViewBuilder let main: () -> Main
 
     private var usesRegularWidth: Bool {
         AdaptiveLayout.usesTwoColumnLayout(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: windowWidth
         )
     }
 
@@ -272,7 +283,8 @@ struct AdaptiveSidebarLayout<Sidebar: View, Main: View>: View {
             && !AdaptiveLayout.usesStackedSidebarLayout(
                 dynamicType: dynamicTypeSize,
                 horizontalSizeClass: horizontalSizeClass,
-                verticalSizeClass: verticalSizeClass
+                verticalSizeClass: verticalSizeClass,
+                containerWidth: windowWidth
             )
     }
 
@@ -310,7 +322,32 @@ struct AdaptiveSidebarLayout<Sidebar: View, Main: View>: View {
     }
 }
 
+private struct LeagueWindowWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// Measured width of the app window. Zero until the root view reports it.
+    var leagueWindowWidth: CGFloat {
+        get { self[LeagueWindowWidthKey.self] }
+        set { self[LeagueWindowWidthKey.self] = newValue }
+    }
+}
+
 extension View {
+    /// Records the width offered to this view so layout can follow a resized window.
+    func readLeagueWindowWidth(into width: Binding<CGFloat>) -> some View {
+        background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { width.wrappedValue = proxy.size.width }
+                    .onChange(of: proxy.size.width) { _, newWidth in
+                        width.wrappedValue = newWidth
+                    }
+            }
+        }
+    }
+
     /// Centers content in a readable column on iPad (regular horizontal size class).
     /// Pair with a full-width `brandedScreenBackground()` on an ancestor, or use `brandedAdaptiveScreen()`.
     func adaptiveContentWidth() -> some View {
@@ -331,12 +368,14 @@ extension View {
 private struct AdaptiveListSideInset: ViewModifier {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.leagueWindowWidth) private var windowWidth
     @State private var sideInset: CGFloat = 0
 
     private var appliesInset: Bool {
         AdaptiveLayout.usesReadableContentWidth(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: windowWidth
         )
     }
 

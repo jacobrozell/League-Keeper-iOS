@@ -6,6 +6,7 @@ struct StatsView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.leagueWindowWidth) private var windowWidth
     @Bindable var viewModel: StatsViewModel
     
     var body: some View {
@@ -47,7 +48,8 @@ struct StatsView: View {
     private var statsSectionPicker: some View {
         let chromePadding = AdaptiveLayout.chromeVerticalPadding(
             horizontalSizeClass: horizontalSizeClass,
-            verticalSizeClass: verticalSizeClass
+            verticalSizeClass: verticalSizeClass,
+            containerWidth: windowWidth
         )
 
         Group {
@@ -293,7 +295,8 @@ struct StatsView: View {
                     if AdaptiveLayout.usesMenuPickerStyle(
                         dynamicType: dynamicTypeSize,
                         verticalSizeClass: verticalSizeClass,
-                        horizontalSizeClass: horizontalSizeClass
+                        horizontalSizeClass: horizontalSizeClass,
+                        containerWidth: windowWidth
                     ) {
                         playerPicker
                             .pickerStyle(.menu)

@@ -141,7 +141,7 @@ final class TournamentCompletionFlowTests: XCTestCase {
         }
         
         // After closing sheet we're on tournament detail (completed) or tournaments list
-        let tournamentsScreen = app.navigationBars["Tournaments"]
+        let tournamentsScreen = app.navigationBars["Leagues"]
         let tournamentDetail = app.navigationBars["Quick Tournament"]
         let onListOrDetail = tournamentsScreen.waitForExistence(timeout: 3) || tournamentDetail.waitForExistence(timeout: 3)
         XCTAssertTrue(onListOrDetail)

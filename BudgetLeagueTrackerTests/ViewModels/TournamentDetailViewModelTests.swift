@@ -549,7 +549,7 @@ struct TournamentDetailViewModelTests {
 
             let viewModel = TournamentDetailViewModel(context: context, tournamentId: tournament.id)
 
-            #expect(viewModel.seatPlayersButtonTitle == "Seat Players")
+            #expect(viewModel.seatPlayersButtonTitle == NightCopy.seatPlayersTitle)
         }
     }
 
